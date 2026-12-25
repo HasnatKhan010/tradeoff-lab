@@ -1,5 +1,10 @@
 # Tradeoff Lab
 
+[![CI](https://github.com/HasnatKhan010/tradeoff-lab/actions/workflows/checks.yml/badge.svg)](https://github.com/HasnatKhan010/tradeoff-lab/actions/workflows/checks.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/model-scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
+
 Record a forecast before choosing. Teach the model only when the choice is worth remembering.
 
 **scikit-learn · SQLite · FastAPI** · Local single-user application · Python 3.12
@@ -48,6 +53,10 @@ Run these commands in the activated environment. Tests and evaluation use dispos
 python -m unittest discover -s tests -v
 python evaluate.py
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
 
 ## Storage and limits
 

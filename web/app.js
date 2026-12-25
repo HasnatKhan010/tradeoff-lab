@@ -97,9 +97,9 @@ function reveal(){
    ${f.eligible?`<small>Signed contributions favor A when positive and B when negative. Total margin ${f.score.toFixed(2)}.</small>
    <div class="row">${f.contributions.map((v,i)=>`<span class="tag gray">${data.features[i+1]} ${v>=0?'+':''}${v.toFixed(2)}</span>`).join('')}</div>`:
    '<p>The budget ruled out at least one option. This trial cannot train the model.</p>'}
-   <div class="row sep">${valid && f.eligible?btn(trial.taught?'Withdraw lesson':'Teach this choice','teach()',trial.taught?'':'primary',trial.taught?'undo':'check')+btn('Replay impact','impact()','','swap'):''}
+   <div class="row sep">${valid && f.eligible?btn(trial.taught?'Withdraw lesson':'Teach this choice','teach()',trial.taught?'':'primary',trial.taught?'undo':'check')+btn('Replay impact','impact()','','swap')+btn('Explain near miss','explainNearMiss()','','eye'):''}
    ${valid?btn('Export decision','exportTrial()','','download'):''}
-   ${btn('Delete trial','removeTrial()','danger ghost','trash')}</div><div id="impact" hidden></div></section>`
+   ${btn('Delete trial','removeTrial()','danger ghost','trash')}</div><div id="impact" hidden></div><div id="sensitivity" hidden></div></section>`
 }
 function exportTrial(){
   const selected=sample[trial.choice.toLowerCase()]
@@ -122,6 +122,15 @@ async function impact(){
   const line=r=>`${pct(r.correct,r.issued)} agreement · ${pct(r.issued,r.eligible)} coverage`
   el.hidden=false
   el.innerHTML=`<div class="notice stack"><b>Synthetic replay · without → with this lesson</b>${Object.entries(report).map(([k,[a,b]])=>`<p>${names[k]}<br>${line(a)} → ${line(b)}</p>`).join('')}<p>A fictional explorer supplies the answers. Fewer than four lessons use the same fixed rule.</p></div>`
+  el.scrollIntoView({behavior:'smooth',block:'nearest'})
+}
+async function explainNearMiss(){
+  const report=await api(`trials/${trial.id}/sensitivity`)
+  const el=$('#sensitivity')
+  el.hidden=false
+  const labels={hours:'time',cost:'cost',learn:'learning',use:'value'}
+  const items=report.moves.slice(0,4).map(m=>`<p><b>${m.option} · ${labels[m.field]}</b> ${m.from} → ${m.to} (${m.delta>0?'+':''}${m.delta}) changes <b>${winner(m.from_prediction)}</b> → <b>${winner(m.to_prediction)}</b> (margin ${m.to_score.toFixed(2)})</p>`).join('')
+  el.innerHTML=`<div class="notice stack"><b>Near-miss sensitivity (read-only)</b>${items||'<p>No single legal feature change alters this forecast.</p>'}<small>${esc(report.note)}</small></div>`
   el.scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function stats(){
