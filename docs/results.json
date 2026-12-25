@@ -1,0 +1,321 @@
+{
+  "seed": 137,
+  "threshold": 0.2,
+  "minimum": 4,
+  "synthetic": {
+    "explorer": {
+      "projects": {
+        "rule": {
+          "accuracy": 0.841,
+          "coverage": 0.786,
+          "eligible": 56,
+          "issued": 44,
+          "correct": 37,
+          "deferred": 12,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "initial": {
+          "accuracy": 0.771,
+          "coverage": 0.857,
+          "eligible": 56,
+          "issued": 48,
+          "correct": 37,
+          "deferred": 8,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "personal": {
+          "accuracy": 1.0,
+          "coverage": 0.982,
+          "eligible": 56,
+          "issued": 55,
+          "correct": 55,
+          "deferred": 1,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "training_count": 84,
+        "invalid_learned": 0
+      },
+      "courses": {
+        "rule": {
+          "accuracy": 0.814,
+          "coverage": 0.796,
+          "eligible": 54,
+          "issued": 43,
+          "correct": 35,
+          "deferred": 11,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "initial": {
+          "accuracy": 0.9,
+          "coverage": 0.741,
+          "eligible": 54,
+          "issued": 40,
+          "correct": 36,
+          "deferred": 14,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "personal": {
+          "accuracy": 1.0,
+          "coverage": 0.963,
+          "eligible": 54,
+          "issued": 52,
+          "correct": 52,
+          "deferred": 2,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "training_count": 79,
+        "invalid_learned": 0
+      },
+      "correction": {
+        "lesson_number": 22,
+        "choice": "A",
+        "before": {
+          "accuracy": 0.943,
+          "coverage": 0.946,
+          "eligible": 56,
+          "issued": 53,
+          "correct": 50,
+          "deferred": 3,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "other_before": {
+          "accuracy": 0.9,
+          "coverage": 0.741,
+          "eligible": 54,
+          "issued": 40,
+          "correct": 36,
+          "deferred": 14,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "coverage": 0.964,
+          "eligible": 56,
+          "issued": 54,
+          "correct": 54,
+          "deferred": 2,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "other_after": {
+          "accuracy": 0.9,
+          "coverage": 0.741,
+          "eligible": 54,
+          "issued": 40,
+          "correct": 36,
+          "deferred": 14,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "withdrawn": {
+          "accuracy": 0.943,
+          "coverage": 0.946,
+          "eligible": 56,
+          "issued": 53,
+          "correct": 50,
+          "deferred": 3,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        }
+      }
+    },
+    "pragmatist": {
+      "projects": {
+        "rule": {
+          "accuracy": 0.795,
+          "coverage": 0.786,
+          "eligible": 56,
+          "issued": 44,
+          "correct": 35,
+          "deferred": 12,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "initial": {
+          "accuracy": 0.769,
+          "coverage": 0.696,
+          "eligible": 56,
+          "issued": 39,
+          "correct": 30,
+          "deferred": 17,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "personal": {
+          "accuracy": 1.0,
+          "coverage": 0.964,
+          "eligible": 56,
+          "issued": 54,
+          "correct": 54,
+          "deferred": 2,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "training_count": 86,
+        "invalid_learned": 0
+      },
+      "courses": {
+        "rule": {
+          "accuracy": 0.814,
+          "coverage": 0.796,
+          "eligible": 54,
+          "issued": 43,
+          "correct": 35,
+          "deferred": 11,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "initial": {
+          "accuracy": 0.976,
+          "coverage": 0.759,
+          "eligible": 54,
+          "issued": 41,
+          "correct": 40,
+          "deferred": 13,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "personal": {
+          "accuracy": 1.0,
+          "coverage": 0.963,
+          "eligible": 54,
+          "issued": 52,
+          "correct": 52,
+          "deferred": 2,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "training_count": 77,
+        "invalid_learned": 0
+      },
+      "correction": {
+        "lesson_number": 6,
+        "choice": "B",
+        "before": {
+          "accuracy": 0.682,
+          "coverage": 0.786,
+          "eligible": 56,
+          "issued": 44,
+          "correct": 30,
+          "deferred": 12,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "other_before": {
+          "accuracy": 0.976,
+          "coverage": 0.759,
+          "eligible": 54,
+          "issued": 41,
+          "correct": 40,
+          "deferred": 13,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "after": {
+          "accuracy": 0.844,
+          "coverage": 0.804,
+          "eligible": 56,
+          "issued": 45,
+          "correct": 38,
+          "deferred": 11,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "other_after": {
+          "accuracy": 0.976,
+          "coverage": 0.759,
+          "eligible": 54,
+          "issued": 41,
+          "correct": 40,
+          "deferred": 13,
+          "ties": 1,
+          "skips": 2,
+          "constraints": 7,
+          "violations": 0,
+          "asymmetric": 0
+        },
+        "withdrawn": {
+          "accuracy": 0.682,
+          "coverage": 0.786,
+          "eligible": 56,
+          "issued": 44,
+          "correct": 30,
+          "deferred": 12,
+          "ties": 0,
+          "skips": 2,
+          "constraints": 6,
+          "violations": 0,
+          "asymmetric": 0
+        }
+      }
+    }
+  }
+}

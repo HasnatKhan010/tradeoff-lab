@@ -1,0 +1,27 @@
+:root{--accent:#5541ca;--deep:#4131a6;--pale:#edeaff;--ink:#211f2f;--paper:#f8f8fb;--muted:#676679;--line:#e4e3ea}
+.controls{margin-bottom:20px}
+.money{background:white;border:1px solid var(--line);padding-left:14px;border-radius:9px;gap:5px;color:var(--muted)}
+.money input{border:none;margin:0!important;padding:6px 7px 6px 0;max-width:79px;min-height:38px;font-size:16px;color:var(--ink);font-weight:600}
+.option{--color:var(--accent);--wash:var(--pale);overflow:hidden}
+.option.b{--color:#ad4b21;--wash:#fff0e4}
+.optTitle{padding:22px 24px;gap:15px;background:var(--wash)}
+.letter{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:11px;font-size:19px;font-weight:650;color:white;background:var(--color)}
+.optTitle input{padding:3px;border:1px solid transparent;color:var(--ink);background:none;font-size:22px;letter-spacing:-.7px;font-weight:600;min-width:0}
+.optTitle input:hover,.optTitle input:focus{border-color:var(--color);background:white}
+.flag{color:#a63320;white-space:nowrap;font-size:12px}
+.flag:empty{display:none}
+.option label{font-size:15px;font-weight:500}
+.option b{font-weight:650;color:var(--color);font-variant-numeric:tabular-nums}
+.option input[type=range]{margin:11px 0 0;accent-color:var(--color);display:block}
+.meter{display:block;background:var(--line);height:7px;border-radius:9px;margin-top:9px}
+.meter i{display:block;background:var(--color);height:100%;border-radius:9px}
+.option .primary{background:var(--color);border-color:var(--color)}
+.bottom{margin-top:25px}
+.bottom button{min-height:47px;gap:11px;padding:10px 20px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.stats h2{font-size:32px;margin-top:9px}
+.entry{padding:20px;text-align:left;font-size:16px}
+.entry .stack{gap:5px}
+.entry small{font-weight:400}
+#note{white-space:pre-wrap}
+@media(max-width:690px){.stats{grid-template-columns:1fr 1fr}.optTitle{padding:15px}.optTitle input{font-size:19px}.bottom button{width:100%}.bottom{justify-content:center}.option .stack{gap:13px}.intro select{width:100%}.controls .button{padding:6px;font-size:12px}.flag{white-space:normal}.option label{font-size:14px}}
