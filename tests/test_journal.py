@@ -4,7 +4,7 @@ import numpy as np
 from fastapi import HTTPException
 from local import connect
 import journal
-from model import fit, predict, RULE
+from model import fit, predict, RULE, sensitivity
 from simulator import reverse, training
 
 
@@ -66,3 +66,37 @@ class TrialTests(unittest.TestCase):
         journal.teach(self.db, r["id"], True)
         journal.delete(self.db, r["id"])
         self.assertFalse(journal.lessons(self.db, "projects"))
+
+    def test_sensitivity_moves_are_legal_and_verified(self):
+        pair = {
+            "context": "projects",
+            "budget": 350,
+            "a": {"name": "Editorial toolkit", "hours": 24, "cost": 180, "learn": 7, "use": 9},
+            "b": {"name": "Motion study", "hours": 48, "cost": 290, "learn": 9, "use": 6},
+        }
+        report = sensitivity(pair, RULE)
+        self.assertTrue(report["eligible"])
+        self.assertEqual(report["current"], "A")
+        self.assertTrue(report["moves"])
+        for move in report["moves"]:
+            side = move["option"].lower()
+            candidate = {**pair, side: {**pair[side], move["field"]: move["to"]}}
+            if move["field"] == "cost":
+                self.assertLessEqual(move["to"], pair["budget"])
+            check = predict(candidate, RULE)
+            self.assertTrue(check["eligible"])
+            self.assertEqual(check["prediction"], move["to_prediction"])
+            self.assertNotEqual(check["prediction"], report["current"])
+
+        flipped = sensitivity(reverse(pair), RULE)
+        self.assertEqual(
+            sorted((abs(m["delta"]), m["field"], m["to_prediction"]) for m in report["moves"]),
+            sorted((abs(m["delta"]), m["field"], {"A": "B", "B": "A"}.get(m["to_prediction"], m["to_prediction"]))
+                   for m in flipped["moves"]),
+        )
+
+    def test_sensitivity_skips_budget_constrained_pair(self):
+        p = dict(self.pair, budget=100, a=dict(self.pair["a"], cost=101), b=dict(self.pair["b"], cost=100))
+        report = sensitivity(p, RULE)
+        self.assertFalse(report["eligible"])
+        self.assertEqual(report["moves"], [])

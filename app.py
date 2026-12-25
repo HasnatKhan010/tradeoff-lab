@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 import journal
 from local import application, database, require
-from model import CONTEXTS, MIN_LESSONS, fit
+from model import CONTEXTS, MIN_LESSONS, fit, sensitivity
 from simulator import score
 
 app = application("Tradeoff Lab", journal.initialize)
@@ -70,3 +70,17 @@ def replay(trial: int, db=Depends(database)):
         with_one = without + ([(journal.public(row)["pair"], row["choice"])] if context == row["context"] else [])
         report[context] = [score(context, fit(items)) for items in (without, with_one)]
     return report
+
+
+@app.get("/api/trials/{trial}/sensitivity")
+def near_miss(trial: int, db=Depends(database)):
+    row = journal.get(db, trial)
+    require(row["choice"] is not None, "Answer the comparison before inspecting sensitivity.", 409)
+    data = journal.public(row)
+    current_version = db.execute("SELECT version FROM context WHERE name=?", (row["context"],)).fetchone()[0]
+    weights = fit(journal.lessons(db, row["context"]))
+    return {
+        **sensitivity(data["pair"], weights),
+        "model_version_matches": row["model_version"] == current_version,
+        "note": "Read-only one-feature check on current context weights. Does not predict real behavior.",
+    }

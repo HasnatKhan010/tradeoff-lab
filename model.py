@@ -41,3 +41,50 @@ def predict(pair, weights, threshold=MARGIN):
     pick = "defer" if abs(margin) < threshold else ("A" if margin > 0 else "B")
     return {"prediction": pick, "reason": "margin", "eligible": True,
             "contributions": contributions.tolist(), "score": margin}
+
+
+BOUNDS = {"hours": (1, 80), "cost": (0, 1000), "learn": (1, 10), "use": (1, 10)}
+
+
+def sensitivity(pair, weights, threshold=MARGIN):
+    """Find the smallest legal one-feature integer change that flips or defers the forecast.
+
+    Cost moves are capped at the active budget ceiling so no counterfactual breaks feasibility.
+    Results describe model behavior only and do not predict a reviewer's real preference.
+    """
+    base = predict(pair, weights, threshold)
+    if not base["eligible"]:
+        return {"eligible": False, "reason": "budget", "current": base["prediction"],
+                "score": None, "threshold": threshold, "moves": []}
+    moves = []
+    for side in ("a", "b"):
+        for field, (low, high) in BOUNDS.items():
+            upper = min(high, pair["budget"]) if field == "cost" else high
+            current = int(pair[side][field])
+            span = max(1, upper - low)
+            best = None
+            for step in range(1, max(current - low, upper - current) + 1):
+                for value in (current - step, current + step):
+                    if value < low or value > upper:
+                        continue
+                    candidate = {**pair, side: {**pair[side], field: value}}
+                    alt = predict(candidate, weights, threshold)
+                    if alt["eligible"] and alt["prediction"] != base["prediction"]:
+                        best = {
+                            "option": side.upper(),
+                            "field": field,
+                            "from": current,
+                            "to": value,
+                            "delta": value - current,
+                            "from_prediction": base["prediction"],
+                            "to_prediction": alt["prediction"],
+                            "to_score": round(alt["score"], 4),
+                            "relative_change": round(abs(value - current) / span, 4),
+                        }
+                        break
+                if best is not None:
+                    moves.append(best)
+                    break
+    moves.sort(key=lambda m: (m["relative_change"], abs(m["delta"]), m["option"], m["field"]))
+    return {"eligible": True, "current": base["prediction"], "score": round(base["score"], 4),
+            "threshold": threshold, "moves": moves}
