@@ -90,9 +90,9 @@ class TrialTests(unittest.TestCase):
 
         flipped = sensitivity(reverse(pair), RULE)
         self.assertEqual(
-            [(abs(m["delta"]), m["field"], m["to_prediction"]) for m in report["moves"]],
-            [(abs(m["delta"]), m["field"], {"A": "B", "B": "A"}.get(m["to_prediction"], m["to_prediction"]))
-             for m in flipped["moves"]],
+            sorted((abs(m["delta"]), m["field"], m["to_prediction"]) for m in report["moves"]),
+            sorted((abs(m["delta"]), m["field"], {"A": "B", "B": "A"}.get(m["to_prediction"], m["to_prediction"]))
+                   for m in flipped["moves"]),
         )
 
     def test_sensitivity_skips_budget_constrained_pair(self):
