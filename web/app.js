@@ -12,57 +12,87 @@ function fresh() {
   const option=([name,hours,cost,learn,use])=>({name,hours,cost,learn,use})
   return {context,budget:350,a:option(initial[context][0]),b:option(initial[context][1]),note:''}
 }
-async function navigate(to, item=null){
+let request=0
+const drafts={}
+async function navigate(to,item=null){
+  const id=++request
+  const result=await api('history/'+context)
+  if(id!==request) return
+  if(item && item.pair.context!==context) return navigate('history')
   page=to
   trial=item
-  data=await api('history/'+context)
-  sample=trial?trial.pair:fresh()
-  header(tabs,page,btn('New comparison',"navigate('compare')",'dark','plus'))
+  data=result
+  sample=trial?trial.pair:(drafts[context]??=fresh())
+  header(tabs,page,btn('New comparison','resetDraft()','dark','plus'))
   if(page==='compare') draw()
   if(page==='history') historyView()
   if(page==='model') modelView()
+  if(!item || !item.choice) window.scrollTo(0,0)
+}
+function resetDraft(){
+  if(!trial && page==='compare' && JSON.stringify(sample)!==JSON.stringify(fresh()) &&
+     !confirm('Replace your draft with the sample pair?')) return
+  delete drafts[context]
+  navigate('compare')
 }
 function intro(title,desc,locked=false){
   return `<div class="intro"><div><h1>${title}</h1><p class="sub">${desc}</p></div>
-    ${locked?`<span class="tag">${esc(names[context])} · v${trial.model_version}</span>`:`<select aria-label="Decision context" onchange="context=this.value;navigate(page)">
-      ${Object.entries(names).map(([id,name])=>`<option value="${id}" ${context===id?'selected':''}>${name}</option>`).join('')}</select>`}</div>`
+    ${locked?`<span class="tag">${esc(names[context])} · v${trial.model_version}</span>`:`<div class="context line">${icon('briefcase',19)}<select aria-label="Decision context" onchange="context=this.value;navigate(page)">
+      ${Object.entries(names).map(([id,name])=>`<option value="${id}" ${context===id?'selected':''}>${name}</option>`).join('')}</select></div>`}</div>`
 }
 function option(key) {
-  const v=sample[key]
-  const letter=key.toUpperCase()
+  const v=sample[key], letter=key.toUpperCase()
   return `<section class="box option ${key}">
-    <div class="line optTitle"><span class="letter">${letter}</span>
-      ${trial?`<h2>${esc(v.name)}</h2>`:`<input aria-label="Option ${letter} name" name="${key}-name" value="${esc(v.name)}" required maxlength="70">`}
-      <span class="flag" id="${key}flag"></span></div>
-    <div class="pad stack">${fields.map((f,i)=>`<label><span class="row spread">${data.features[i+1]}<b id="${key}${i}">${pretty(v[f],i)}</b></span>
-      ${trial?`<span class="meter"><i style="width:${100*v[f]/max[i]}%"></i></span>`:
-        `<input aria-label="${letter} ${data.features[i+1]}" type="range" name="${key}-${f}" min="${i===1?0:1}" max="${max[i]}" value="${v[f]}" oninput="updateValue(this,'${key}',${i})">`}</label>`).join('')}
-    ${trial&&!trial.choice?btn('Choose '+letter,`respond('${letter}')`,'wide primary','check'):''}</div></section>`
+    <div class="optTitle">${sculpture(key)}
+      <div class="row"><span class="letter">${letter}</span><span class="flag" id="${key}flag"></span></div>
+      ${trial?`<h2>${esc(v.name)}</h2>`:`<label class="line titleEdit"><input aria-label="Option ${letter} name" name="${key}-name" value="${esc(v.name)}" oninput="sample.${key}.name=this.value" required maxlength="70">${icon('edit',16)}</label>`}
+    </div>
+    <div class="pad stack">${fields.map((f,i)=>{
+      const min=i===1?0:1, label=data.features[i+1], value=v[f]
+      const percent=(value-min)/(max[i]-min)*100
+      return `<div class="feature"><div class="row spread"><label for="${key}${i}">${label}</label>
+        ${trial?`<b>${pretty(value,i)}</b>`:`<div class="number line">${i===1?'$':''}<input type="number" required aria-label="${letter} ${label} value" min="${min}" max="${max[i]}" value="${value}" oninput="sync(this,'${key}',${i})">${i===0?'h':i>1?'/ 10':''}</div>`}</div>
+        ${trial?`<span class="meter"><i style="width:${percent}%"></i></span>`:
+         `<input id="${key}${i}" style="--position:${percent}%" aria-label="${letter} ${label}" type="range" name="${key}-${f}" min="${min}" max="${max[i]}" value="${value}" oninput="sync(this,'${key}',${i})">`}</div>`
+    }).join('')}</div></section>`
 }
-function updateValue(element,key,i){
-  sample[key][fields[i]]=+element.value
-  $('#'+key+i).textContent=pretty(+element.value,i)
+function sync(input,key,i){
+  if(!input.validity.valid) return
+  sample[key][fields[i]]=+input.value
+  const range=$('#'+key+i)
+  range.value=input.value
+  range.style.setProperty('--position',100*(range.value-range.min)/(range.max-range.min)+'%')
+  range.closest('.feature').querySelector('input[type=number]').value=input.value
   budgetFlags()
+}
+function swapOptions(){
+  const form=$('#pair')
+  if(!form.reportValidity()) return
+  const first=sample.a
+  sample.a=sample.b
+  sample.b=first
+  draw()
+  $('.swapPair').focus({preventScroll:true})
 }
 function budgetFlags() {
   for(const k of ['a','b']) $('#'+k+'flag').textContent=sample[k].cost>sample.budget?'Over budget':''
 }
 function draw() {
   const answered=trial?.choice
-  const title=answered?'Decision recorded':trial?'Which would you choose?':'Compare two options'
-  const sub=answered?'Review the original forecast and decide whether to teach this choice.':trial?'Your forecast is locked. Choose independently to reveal it.':'Set your limits, then see how well the model knows your priorities.'
+  const title=answered?'Decision recorded':trial?'Which would you choose?':'Compare options'
+  const sub=answered?'Review the original forecast and decide whether to teach this choice.':trial?'Your forecast is locked. Choose independently to reveal it.':'Adjust each option, then lock a forecast before you choose.'
   $('#main').innerHTML=`${intro(title,sub,!!trial)}
    <form id="pair">
    <div class="row spread controls">
-    <div class="row"><span class="label">Budget ceiling</span>
+    <div class="row">${icon('wallet',18)}<span class="label">Budget ceiling</span>
     ${trial?`<b>$${sample.budget}</b>`:`<label class="line money">$<input type="number" aria-label="Budget ceiling" oninput="sample.budget=+this.value;budgetFlags()" min="0" max="1000" required value="${sample.budget}"></label>`}</div>
-    ${!trial?`<label class="button small">${icon('link')}Attach evidence<input type="file" hidden accept=".json" onchange="attach(this)"></label>`:
+    ${!trial?`<label class="button small attach">${icon('clip')}Attach evidence<input aria-label="Attach evidence" type="file" accept=".json" onchange="attach(this)"></label>`:
        `<small class="row">${icon('lock',14)}Locked ${date(trial.locked)}</small>`}
    </div>
    <div id="note" class="notice" ${sample.note?'':'hidden'}>${esc(sample.note)}</div>
-   <div class="grid">${option('a')}${option('b')}</div>
-   ${!trial?`<div class="row spread bottom"><small class="row">${icon('eye')}You’ll see the prediction after you choose.</small><button class="primary">${icon('lock')}Lock prediction ${icon('next')}</button></div>`:
-     answered?reveal():`<div class="row center top">${btn('Tie',"respond('tie')",'','minus')+btn('Skip',"respond('skip')",'','next')}</div>`}
+   <div class="grid pairGrid">${option('a')}${!trial?'<button class="swapPair square" type="button" onclick="swapOptions()" title="Swap options" aria-label="Swap options">'+icon('swap',19)+'</button>':''}${option('b')}</div>
+   ${!trial?`<div class="row spread bottom"><small class="row">${icon('eye')}Your prediction stays hidden until you choose.</small><button class="primary">${icon('lock')}Lock prediction ${icon('next')}</button></div>`:
+     answered?reveal():`<div class="row center top choices">${btn('Choose A',"respond('A')",'pickA')+btn('Choose B',"respond('B')",'pickB')+btn('Tie',"respond('tie')",'','minus')+btn('Skip',"respond('skip')",'','next')}</div>`}
    </form>`
   budgetFlags()
   $('#pair').onsubmit=async e=>{
@@ -71,19 +101,32 @@ function draw() {
     const f=new FormData(e.target)
     for(const k of ['a','b']) sample[k].name=f.get(k+'-name')
     e.submitter.disabled=true
-    try{ await navigate('compare',await api('trials',sample)) }
+    const id=request, scope=context
+    try{
+      const locked=await api('trials',sample)
+      delete drafts[scope]
+      if(id===request) await navigate('compare',locked)
+    }
     finally { e.submitter.disabled=false }
   }
 }
 async function attach(input){
+  const id=request
+  if(!input.files.length) return
   const p=await readPacket(input,'evidence')
+  if(id!==request) return
+  if(!['workspace','source','effective','passage'].every(k=>typeof p[k]==='string') || !Number.isInteger(p.revision))
+    throw Error('Choose an exported BriefShelf passage.')
   sample.note=`${p.workspace} · ${p.source} · v${p.revision} · ${p.effective}\n${p.passage}`.slice(0,1600)
   $('#note').hidden=false
   $('#note').textContent=sample.note
 }
 async function respond(choice){
-  await navigate('compare',await api(`trials/${trial.id}/answer/${choice}`,{}))
-  $('#reveal').scrollIntoView({behavior:'smooth',block:'nearest'})
+  const id=request
+  const updated=await api(`trials/${trial.id}/answer/${choice}`,{})
+  if(id!==request) return
+  await navigate('compare',updated)
+  $('#reveal')?.scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function winner(code, p=sample){
   return ['A','B'].includes(code)?esc(p[code.toLowerCase()].name):({defer:'Too close to call',none:'Neither fits',tie:'Tie',skip:'Skipped'})[code]
@@ -95,7 +138,11 @@ function reveal(){
    <div class="row spread"><h2>You chose · ${winner(trial.choice)}</h2><span class="tag">${f.model} · ${f.lessons} lessons</span></div>
    <h3>Forecast · ${winner(f.prediction)}</h3>
    ${f.eligible?`<small>Signed contributions favor A when positive and B when negative. Total margin ${f.score.toFixed(2)}.</small>
-   <div class="row">${f.contributions.map((v,i)=>`<span class="tag gray">${data.features[i+1]} ${v>=0?'+':''}${v.toFixed(2)}</span>`).join('')}</div>`:
+   <div class="contributions">${f.contributions.map((v,i)=>{
+      const size=50*Math.abs(v)/Math.max(.001,...f.contributions.map(Math.abs))
+      return `<div><span>${data.features[i+1]}</span><div class="axis"><i class="${v>=0?'a':'b'}" style="width:${size}%;left:${v>=0?50-size:50}%"></i></div>
+        <strong>${v>0?'A +':v<0?'B −':''}${Math.abs(v).toFixed(2)}</strong></div>`
+   }).join('')}</div>`:
    '<p>The budget ruled out at least one option. This trial cannot train the model.</p>'}
    <div class="sep"><b>Decision diary</b><p>${esc(trial.annotation||'Keep a private note about one-off circumstances. Notes never train the model.')}</p>
    ${btn(trial.annotation?'Edit note':'Add note','writeNote()','small top','file')}</div>
@@ -109,30 +156,42 @@ function exportTrial(){
     rationale:`Selected by the reviewer. ${selected.hours} hours, $${selected.cost}. Budget $${sample.budget}.`,reference:sample.note})
 }
 async function removeTrial(){
+  const id=request
   if(!confirm('Delete this comparison, including any lesson?')) return
   await api('trials/'+trial.id,undefined,'DELETE')
-  navigate('history')
+  if(id===request) navigate('history')
 }
 async function teach(){
+  const id=request
   const t=await api(`trials/${trial.id}/lesson/${!trial.taught}`,{})
+  if(id!==request) return
   await navigate('compare',t)
   notify(t.taught?'Lesson added to this context.':'Lesson withdrawn. The original decision is preserved.')
 }
 async function impact(){
+  const id=request
   const report=await api(`trials/${trial.id}/impact`)
+  if(id!==request) return
   const el=$('#impact')
-  const line=r=>`${pct(r.correct,r.issued)} agreement · ${pct(r.issued,r.eligible)} coverage`
+  $('#toast').hidden=true
+  const cell=r=>`<td>${pct(r.correct,r.issued)}<small>${pct(r.issued,r.eligible)} coverage</small></td>`
   el.hidden=false
-  el.innerHTML=`<div class="notice stack"><b>Synthetic replay · without → with this lesson</b>${Object.entries(report).map(([k,[a,b]])=>`<p>${names[k]}<br>${line(a)} → ${line(b)}</p>`).join('')}<p>A fictional explorer supplies the answers. Fewer than four lessons use the same fixed rule.</p></div>`
+  el.innerHTML=`<section class="sep stack"><h3>Synthetic replay</h3>
+    <table><thead><tr><th>Agreement</th><th>Without lesson</th><th>With lesson</th></tr></thead>
+    <tbody>${Object.entries(report).map(([k,[a,b]])=>`<tr><th>${names[k]}</th>${cell(a)}${cell(b)}</tr>`).join('')}</tbody></table>
+    <small>Same held-out choices from a fictional explorer. Both runs use the fixed rule until they have four lessons.</small></section>`
   el.scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 async function explainNearMiss(){
+  const id=request
   const report=await api(`trials/${trial.id}/sensitivity`)
+  if(id!==request) return
+  $('#toast').hidden=true
   const el=$('#sensitivity')
   el.hidden=false
   const labels={hours:'time',cost:'cost',learn:'learning',use:'value'}
   const items=report.moves.slice(0,4).map(m=>`<p><b>${m.option} · ${labels[m.field]}</b> ${m.from} → ${m.to} (${m.delta>0?'+':''}${m.delta}) changes <b>${winner(m.from_prediction)}</b> → <b>${winner(m.to_prediction)}</b> (margin ${m.to_score.toFixed(2)})</p>`).join('')
-  el.innerHTML=`<div class="notice stack"><b>Near-miss sensitivity (read-only)</b>${items||'<p>No single legal feature change alters this forecast.</p>'}<small>${esc(report.note)}</small></div>`
+  el.innerHTML=`<div class="notice stack"><b>Near-miss sensitivity</b>${report.model_version_matches?'':'<p>Lessons changed since this forecast. This analysis uses the current model.</p>'}${items||'<p>No single legal feature change alters this forecast.</p>'}<small>${esc(report.note)}</small></div>`
   el.scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function stats(){
