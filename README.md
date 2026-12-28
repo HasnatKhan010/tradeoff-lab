@@ -1,5 +1,9 @@
 # Tradeoff Lab
 
+**[Open Fieldwork Studio](https://fieldwork-studio-hk.vercel.app/)** · [Workspace guide](https://github.com/HasnatKhan010/briefshelf-search/tree/main/cloud)
+
+Sign in with a synced passkey, open Tradeoff Lab, and wait for **Synced** before leaving. To collaborate, create a separate workspace under **New workspace → Manage team** and share a single-use invitation. Editors can change all three tools. The GitHub Pages demo is separate and resets on reload.
+
 **Would you choose the faster project or the one that teaches you more?** Tradeoff Lab records a forecast before you answer, reveals what drove it, and lets you decide which choices should shape the next forecast.
 
 [**Try the live demo**](https://hasnatkhan010.github.io/tradeoff-lab/) · [Install locally](#run-locally) · [Model report](docs/BENCHMARK.md) · [Raw results](docs/results.json) · [Product blueprint](docs/BLUEPRINT.md)
@@ -27,7 +31,13 @@ Try ceilings of **$179**, **$180** and **$290** on the default pair. Neither, on
 
 ![Feature contributions and a replay on the same synthetic pairs](docs/replay.png)
 
-### What the two versions store
+### Shared workspaces
+
+In a connected workspace, edits to comparison drafts, plans, attached evidence, decisions, notes and taught choices sync with the team. Each context has one shared draft and one shared plan. Everyone in the workspace uses the same learned preferences. Your active view and context stay in your tab. Treat notes and evidence as team-visible. The interface hides a locked forecast until the first answer, but members have access to its stored values.
+
+To check the adapter after `python build_demo.py`, run `python trade_adapter_check.py` with Chromium installed for Playwright. This exercises two isolated tabs using an in-memory transport, including a rejected malformed snapshot. It does not contact the hosted database.
+
+### Standalone storage modes
 
 | | Browser demo | Local application |
 |---|---|---|
