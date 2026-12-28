@@ -37,6 +37,25 @@ class WebTests(unittest.TestCase):
         c.post(url+"/lesson/false")
         self.assertEqual(c.get("/api/history/projects").json()["count"], 3)
 
+    def test_private_annotation_and_training_provenance(self):
+        c = self.client
+        a = dict(name="A", cost=100, learn=6, use=7, hours=20)
+        pair = dict(context="projects", budget=200, a=a, b=dict(a, name="B", hours=62))
+        url = "/api/trials/" + str(c.post("/api/trials", json=pair).json()["id"])
+        note = {"text":"Borrowed hardware"}
+        self.assertEqual(c.post(url+"/annotation", json=note).status_code, 409)
+        original = c.post(url+"/answer/B").json()
+        c.post(url+"/lesson/true").raise_for_status()
+        before = c.get("/api/history/projects").json()
+        saved = c.post(url+"/annotation", json=note).json()
+        self.assertEqual(saved["annotation"], note["text"])
+        self.assertEqual(saved["pair"], original["pair"])
+        self.assertEqual(saved["forecast"], original["forecast"])
+        self.assertEqual(c.get("/api/history/projects").json()["weights"], before["weights"])
+        self.assertTrue(c.post(url+"/lesson/false").json()["taught_at"])
+        self.assertEqual(c.post(url+"/annotation", json={"text":""}).json()["annotation"], "")
+        self.assertEqual(c.post(url+"/annotation", json={"text":"x"*601}).status_code,422)
+
     def test_sensitivity_respects_blind_forecast_boundary(self):
         c = self.client
         a = dict(name="Editorial toolkit", cost=180, learn=7, use=9, hours=24)

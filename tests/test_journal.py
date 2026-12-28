@@ -57,9 +57,23 @@ class TrialTests(unittest.TestCase):
             journal.teach(self.db, r["id"], True)
         self.assertFalse(np.allclose(journal.dashboard(self.db, "projects")["weights"], RULE))
         journal.teach(self.db, r["id"], False)
-        self.assertEqual(r, journal.public(journal.get(self.db, r["id"])))
+        withdrawn = journal.public(journal.get(self.db, r["id"]))
+        self.assertIsNotNone(withdrawn["taught_at"])
+        self.assertEqual(dict(r, taught_at=withdrawn["taught_at"]), withdrawn)
         np.testing.assert_allclose(journal.dashboard(self.db, "projects")["weights"], RULE)
         self.assertEqual(before, journal.dashboard(self.db, "courses"))
+
+    def test_legacy_migration_preserves_blind_and_answered_trials(self):
+        answered = self.record(self.pair, "B")
+        pending = journal.lock(self.db, self.pair)
+        for column in ("taught_at", "annotation"):
+            self.db.execute(f"ALTER TABLE trial DROP COLUMN {column}")
+        journal.migrate(self.db)
+        journal.migrate(self.db)
+        old = journal.public(journal.get(self.db, answered["id"]))
+        self.assertTrue(old["taught_at"])
+        self.assertEqual(old["forecast"], answered["forecast"])
+        self.assertEqual(pending, journal.public(journal.get(self.db, pending["id"])))
 
     def test_deleting_removes_training_record(self):
         r = self.record(self.pair, "A")

@@ -19,6 +19,24 @@ def initialize(db):
             answered TEXT, taught INTEGER DEFAULT 0 CHECK(taught IN (0,1)));
     """)
     db.executemany("INSERT INTO context(name) VALUES(?)", [(key,) for key in CONTEXTS])
+    migrate(db)
+
+
+def migrate(db):
+    columns = {r["name"] for r in db.execute("PRAGMA table_info(trial)")}
+    if "taught_at" not in columns:
+        db.execute("ALTER TABLE trial ADD COLUMN taught_at TEXT")
+        # Old records have no proof of never having trained a model.
+        db.execute("UPDATE trial SET taught_at=? WHERE choice IN ('A','B')", (now(),))
+    if "annotation" not in columns:
+        db.execute("ALTER TABLE trial ADD COLUMN annotation TEXT NOT NULL DEFAULT ''")
+
+
+def annotate(db, trial, text):
+    row = get(db, trial)
+    require(row["choice"] is not None, "Choose before writing a note.", 409)
+    db.execute("UPDATE trial SET annotation=? WHERE id=?", (text.strip(), trial))
+    return public(get(db, trial))
 
 
 def lessons(db, context, omit=None):
@@ -70,7 +88,8 @@ def teach(db, trial, enabled):
     row = get(db, trial)
     require(eligible(row), "Only feasible A/B choices can become lessons.", 422)
     if row["taught"] != enabled:
-        db.execute("UPDATE trial SET taught=? WHERE id=?", (enabled, trial))
+        db.execute("UPDATE trial SET taught=?, taught_at=CASE WHEN ? THEN ? ELSE taught_at END WHERE id=?",
+                   (enabled, enabled, now(), trial))
         db.execute("UPDATE context SET version=version+1 WHERE name=?", (row["context"],))
     # Refit on demand. The small journal is the only source of training state.
     return public(get(db, trial))

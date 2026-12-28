@@ -97,6 +97,8 @@ function reveal(){
    ${f.eligible?`<small>Signed contributions favor A when positive and B when negative. Total margin ${f.score.toFixed(2)}.</small>
    <div class="row">${f.contributions.map((v,i)=>`<span class="tag gray">${data.features[i+1]} ${v>=0?'+':''}${v.toFixed(2)}</span>`).join('')}</div>`:
    '<p>The budget ruled out at least one option. This trial cannot train the model.</p>'}
+   <div class="sep"><b>Decision diary</b><p>${esc(trial.annotation||'Keep a private note about one-off circumstances. Notes never train the model.')}</p>
+   ${btn(trial.annotation?'Edit note':'Add note','writeNote()','small top','file')}</div>
    <div class="row sep">${valid && f.eligible?btn(trial.taught?'Withdraw lesson':'Teach this choice','teach()',trial.taught?'':'primary',trial.taught?'undo':'check')+btn('Replay impact','impact()','','swap')+btn('Explain near miss','explainNearMiss()','','eye'):''}
    ${valid?btn('Export decision','exportTrial()','','download'):''}
    ${btn('Delete trial','removeTrial()','danger ghost','trash')}</div><div id="impact" hidden></div><div id="sensitivity" hidden></div></section>`
@@ -142,8 +144,40 @@ function historyView(){
     <span class="stack"><b>${esc(t.pair.a.name)} · ${esc(t.pair.b.name)}</b><small>${date(t.locked)} · v${t.model_version} · ${t.choice?'Chose '+winner(t.choice,t.pair):'Waiting for your choice'}</small></span>
     <span class="tag">${t.taught?'Taught':t.choice?'Recorded':'Locked'} ${icon('next',15)}</span></button>`).join('')||'<div class="box empty"><h2>Your first decision goes here</h2><p>Lock a prediction to start your journal.</p></div>'}</div>`
 }
+function writeNote(){
+  const id=trial.id
+  modal('Decision diary',`<label>What influenced this choice?<textarea name="text" rows="5" maxlength="600">${esc(trial.annotation)}</textarea></label>
+    <small>Optional. Excluded from training and exports. Clear the text to remove it.</small>`,'Save note',async form=>{
+    const updated=await api('trials/'+id+'/annotation',{text:form.get('text')})
+    if(trial?.id===id) await navigate('compare',updated)
+  })
+}
+
+function reviewDrift(){
+  const value=$('#cutoff').value
+  if(!value) return notify('Choose the start of the review period.')
+  const r=Preference.review(data.trials,new Date(value).getTime())
+  const summary=i=>{
+    const issued=r.rows.filter(row=>row.predictions[i]!=='defer')
+    const correct=issued.filter(row=>row.predictions[i]===row.trial.choice)
+    return `${pct(correct.length,issued.length)} agreement · ${pct(issued.length,r.rows.length)} coverage`
+  }
+  const rows=r.rows.filter(row=>row.predictions[0]!==row.predictions[1])
+  $('#drift').innerHTML=`<p>${r.count} earlier lessons · ${r.rows.length} held-out pairs · ${r.ties} ties · ${r.skips} skips · ${r.constrained} budget cases · ${r.excluded} seen or trained</p>`+
+    (!r.ready?'Teach at least four choices before the review period.':!r.rows.length?'Record a new choice after the cutoff and leave it untaught.':
+    `<div class="grid"><p><b>All ${r.count}</b><br>${summary(0)}</p><p><b>Latest ${r.recent}</b><br>${summary(1)}</p></div>
+      ${rows.map(({trial:t,predictions:p})=>`<div class="sep"><b>Trial #${t.id} · You chose ${winner(t.choice,t.pair)}</b>
+       <div class="grid"><span>${winner(p[0],t.pair)}</span><span>${winner(p[1],t.pair)}</span></div></div>`).join('')||'No forecasts changed.'}`)
+}
+
 function modelView(){
+  const now=new Date()
+  const cutoff=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)+'T00:00'
   $('#main').innerHTML=intro('Your priorities','Weights are fitted separately for each decision context.')+stats()+
+    `<section class="box pad stack top"><h2>Preference drift</h2>
+    <p>Compare all active lessons taught before a cutoff with the latest 20. Replay later, untaught choices once per feature pair. Your journal stays unchanged.</p>
+    <div class="row"><label>Review from (local time)<input type="datetime-local" id="cutoff" value="${cutoff}"></label>
+    ${btn('Review drift','reviewDrift()','','swap')}</div><div class="stack" id="drift" aria-live="polite"></div></section>`+
     `<div class="box pad stack top"><h2>${data.count>=data.minimum?'Personal model':'Fixed rule'}</h2>
     <p class="muted">${data.count>=data.minimum?'Weights are refitted on the current lessons.':`Teach ${data.minimum-data.count} more choices to fit your first model.`} Positive weights favor lower time and cost, or higher quality ratings.</p>
     ${data.weights.map((w,i)=>`<div><div class="row spread"><b>${data.features[i+1]}</b><span>${w.toFixed(2)}</span></div><span class="meter"><i style="width:${Math.abs(w)/Math.max(...data.weights.map(Math.abs),.001)*100}%;background:${w<0?'#ca502f':'var(--accent)'}"></i></span></div>`).join('')}
