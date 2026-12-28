@@ -7,7 +7,8 @@ from local import application, database, require
 from model import CONTEXTS, MIN_LESSONS, fit, sensitivity
 from simulator import score
 
-app = application("Tradeoff Lab", journal.initialize)
+app = application("Tradeoff Lab", journal.initialize, journal.migrate)
+app.version = "1.0.0"
 Context = Literal["projects", "courses"]
 
 
@@ -52,6 +53,15 @@ def respond(trial: int, choice: Literal["A","B","tie","skip"], db=Depends(databa
 @app.post("/api/trials/{trial}/lesson/{enabled}")
 def lesson(trial: int, enabled: bool, db=Depends(database)):
     return journal.teach(db, trial, enabled)
+
+
+class Annotation(BaseModel):
+    text: str = Field(max_length=600)
+
+
+@app.post("/api/trials/{trial}/annotation")
+def annotate(trial: int, data: Annotation, db=Depends(database)):
+    return journal.annotate(db, trial, data.text)
 
 
 @app.delete("/api/trials/{trial}")

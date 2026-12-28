@@ -48,7 +48,13 @@ With fewer than four eligible lessons the model uses fixed weights [0.95, 0.65, 
 | TL-04 · Learning | Mirror the examples, fit the model and enforce explicit opt-in. | Four eligible lessons activate learning. Removing one falls back to the rule. |
 | TL-05 · Evaluation | Generate ordered families and score the same late pairs for each model. | You can show a case where agreement falls, explain coverage and verify the other context stays fixed. |
 
-## Next release ideas
+## Implemented review workflows
+
+After answering, use **Add note** to explain an exception. The note is stored separately from features and never exported or fitted. Under **Model**, select a local cutoff time and run **Review drift**. This read-only browser calculation uses the active lessons taught before that time, compared with the most recent 20 of them. Both fits require four examples. Later answers are held out only if their feature pair has no earlier answered or ever-taught copy. Names, side order and budget changes do not create a new feature pair. Ties, skips and budget cases are reported separately. With 20 or fewer training examples both sets coincide.
+
+Legacy A/B records lack teaching timestamps. The migration conservatively marks them at upgrade time to exclude them from holdout data. Withdrawing retains the timestamp. Deleting a trial removes its history. No actual journal data enters the seeded simulation.
+
+### Original exercises
 
 **First exercise · Explain a near miss.** Add a read-only sensitivity panel that varies one legal feature while holding everything else fixed. Report the smallest one-step change that would switch the forecast, including any deferral region. Verify the proposed change by running `predict`. Never claim that a score shift predicts the user's real behavior.
 
