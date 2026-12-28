@@ -1,0 +1,27 @@
+nav{min-width:0;overflow-x:auto;scrollbar-width:thin}
+nav button{white-space:nowrap;flex-shrink:0}
+@media(max-width:1150px){header nav button svg{display:none}header nav{gap:12px}}
+@media(max-width:530px){header nav{gap:7px}header nav button{font-size:12px}}
+@media(max-width:385px){header nav button{font-size:11px}}
+.work{margin:20px 0 40px;overflow-wrap:anywhere}
+.work .toolshelf{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0}
+.work .toolshelf small{margin-right:auto}
+.work .sheet{padding:20px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.work .hint{color:var(--muted);font-size:14px}
+.work label{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.work input:not([type=checkbox]),.work textarea{width:100%;min-width:0;font-weight:400;font-size:15px}
+.work h2{margin:0 0 8px}
+.work .upload{position:relative;cursor:pointer;display:inline-flex;align-items:center}
+.work .upload input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+.upload:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.work .sheet{padding:14px}.work .toolshelf{gap:7px}}
+.limits,.priorities,.candidate,.scoreline{display:grid;gap:12px;align-items:end}
+.limits{grid-template-columns:2fr 1fr 1fr}
+.priorities{grid-template-columns:repeat(3,1fr);margin-top:18px;padding:16px;background:var(--pale);border-radius:9px}
+.priorities>div{display:grid;grid-template-columns:1fr 80px;gap:8px}
+.candidate{grid-template-columns:2fr repeat(5,1fr) 42px;border-top:1px solid var(--line);padding:16px 0}
+#ranking{margin-top:16px}
+.scoreline{grid-template-columns:1fr 2fr auto auto;align-items:center;margin:12px 0;font-variant-numeric:tabular-nums}
+.scoreline meter{width:100%;height:17px}
+meter::-webkit-meter-optimum-value{background:var(--accent)}
+@media(max-width:850px){.candidate{grid-template-columns:repeat(3,1fr)}.priorities,.limits{grid-template-columns:1fr}.scoreline{grid-template-columns:1fr auto auto}.scoreline meter{display:none}.candidate button{min-width:42px;width:42px}}

@@ -1,5 +1,5 @@
 let context='projects', page='compare', data, trial, sample
-const tabs=[['compare','Compare'],['history','Journal'],['model','Model']]
+const tabs=[['compare','Compare'],['history','Journal'],['model','Model'],['planner','Planner']]
 const names={projects:'Side projects',courses:'Learning resources'}
 const initial={
   projects:[['Editorial toolkit',24,180,7,9],['Motion study',48,290,9,6]],
@@ -24,6 +24,7 @@ async function navigate(to,item=null){
   data=result
   sample=trial?trial.pair:(drafts[context]??=fresh())
   header(tabs,page,btn('New comparison','resetDraft()','dark','plus'))
+  if(page==='planner')planner()
   if(page==='compare') draw()
   if(page==='history') historyView()
   if(page==='model') modelView()
@@ -242,4 +243,4 @@ function modelView(){
     ${data.weights.map((w,i)=>`<div><div class="row spread"><b>${data.features[i+1]}</b><span>${w.toFixed(2)}</span></div><span class="meter"><i style="width:${Math.abs(w)/Math.max(...data.weights.map(Math.abs),.001)*100}%;background:${w<0?'#ca502f':'var(--accent)'}"></i></span></div>`).join('')}
     <small>Forecasts defer below a 0.20 absolute margin. Agreement uses issued predictions. Coverage uses feasible A/B answers. Excluded · ${data.ties} ties, ${data.skips} skips, and budget-limited pairs.</small></div>`
 }
-navigate('compare')
+navigate(location.hash==='#planner'?'planner':'compare')

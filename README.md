@@ -11,6 +11,10 @@
 
 [![Compare two side projects using matching time, cost, learning and portfolio controls](docs/home.png)](https://hasnatkhan010.github.io/tradeoff-lab/)
 
+## [Compare up to 30 options under cost and time limits](https://hasnatkhan010.github.io/tradeoff-lab/#planner)
+
+Open **Planner** to start with the current comparison the first time you visit each context. Rename three criteria, enter ratings from 0 to 10 and weight them. Options over either limit are excluded. The weighted mean ranks the rest and the planner checks whether doubling each individual weight changes first place. These ratings are independent of the learned model. **Save plan** downloads editable JSON. **Open plan** restores it after reload. Choose any eligible row to export a Design Pick decision.
+
 ## Try a decision
 
 1. Open **Side projects** and set a $350 ceiling. Click an option name to edit it. Type a precise value or move a slider. Swap the options to check the comparison from the other side.
