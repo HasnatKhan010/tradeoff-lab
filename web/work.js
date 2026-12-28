@@ -23,11 +23,12 @@ function planner(){
     <div class="toolshelf"><button id="more" ${p.rows.length>=30?'disabled':''}>+ Add option</button><small>Up to 30 options</small>
     <label class="button upload">Open plan<input type="file" accept=".json"></label><button id="store">Save plan</button></div></div>
     <div class="sheet" id="ranking" aria-live="polite"></div></section>`
-    document.querySelectorAll('.candidate button').forEach((el,i)=>el.onclick=()=>{p.rows.splice(i,1);render()})
-    $('#more').onclick=()=>{p.rows.push(['',0,0,5,5,5]);render();$('.candidate:last-child input').focus()}
+    document.querySelectorAll('.candidate button').forEach((el,i)=>el.onclick=()=>{p.rows.splice(i,1);window.cloud?.changed();render()})
+    $('#more').onclick=()=>{p.rows.push(['',0,0,5,5,5]);window.cloud?.changed();render();$('.candidate:last-child input').focus()}
     document.querySelectorAll('[data-path]').forEach(el=>el.oninput=()=>{
       const keys=el.dataset.path.split('.'),last=keys.pop()
       keys.reduce((obj,k)=>obj[k],p)[last]=el.type==='number'?(el.value===''?'':el.valueAsNumber):el.value
+      window.cloud?.changed()
       if(el.dataset.path.startsWith('criteria'))document.querySelectorAll('.candidate').forEach(row=>{
         row.querySelectorAll('span')[+last+3].textContent=el.value
       })
@@ -43,6 +44,7 @@ function planner(){
         if(schema!=='plan.v1'||!valid(plan))throw Error()
         if($('.work')&&$('.work').contains(e.target)&&confirm('Replace this plan with the file?')){
           plans.set(context,plan)
+          window.cloud?.changed()
           planner()
         }
       }catch{notify('Choose a valid saved plan.')}
@@ -86,7 +88,7 @@ function planner(){
       <b>${score(r,p.weights).toFixed(2)}</b><button class="small">Choose</button></div>`).join('')}
       ${excluded.map(x=>'<p>'+esc(x)+'</p>').join('')}
       ${fit.length>1?'<h3>What could change first place?</h3><p>'+esc(swings.join(' · ')||'Doubling any one weight leaves first place unchanged.')+'</p>':''}
-      <p class="hint">Choose exports a decision for Design Pick. Save the plan to edit it after reloading.</p>`
+      <p class="hint">Choose exports a decision for Design Pick. ${window.cloud?'Your team shares this plan. Save plan downloads a separate copy.':'Save the plan to edit it after reloading.'}</p>`
     panel.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{
       const r=order[i]
       save('choice.json',{schema:'fieldwork.choice.v1',context:p.title,selected:r[0],

@@ -31,9 +31,10 @@ async function navigate(to,item=null){
   if(!item || !item.choice) window.scrollTo(0,0)
 }
 function resetDraft(){
-  if(!trial && page==='compare' && JSON.stringify(sample)!==JSON.stringify(fresh()) &&
+  if(drafts[context] && JSON.stringify(drafts[context])!==JSON.stringify(fresh()) &&
      !confirm('Replace your draft with the sample pair?')) return
   delete drafts[context]
+  window.cloud?.changed()
   navigate('compare')
 }
 function intro(title,desc,locked=false){
@@ -46,7 +47,7 @@ function option(key) {
   return `<section class="box option ${key}">
     <div class="optTitle">${sculpture(key)}
       <div class="row"><span class="letter">${letter}</span><span class="flag" id="${key}flag"></span></div>
-      ${trial?`<h2>${esc(v.name)}</h2>`:`<label class="line titleEdit"><input aria-label="Option ${letter} name" name="${key}-name" value="${esc(v.name)}" oninput="sample.${key}.name=this.value" required maxlength="70">${icon('edit',16)}</label>`}
+      ${trial?`<h2>${esc(v.name)}</h2>`:`<label class="line titleEdit"><input aria-label="Option ${letter} name" name="${key}-name" value="${esc(v.name)}" oninput="sample.${key}.name=this.value;window.cloud?.changed()" required maxlength="70">${icon('edit',16)}</label>`}
     </div>
     <div class="pad stack">${fields.map((f,i)=>{
       const min=i===1?0:1, label=data.features[i+1], value=v[f]
@@ -60,6 +61,7 @@ function option(key) {
 function sync(input,key,i){
   if(!input.validity.valid) return
   sample[key][fields[i]]=+input.value
+  window.cloud?.changed()
   const range=$('#'+key+i)
   range.value=input.value
   range.style.setProperty('--position',100*(range.value-range.min)/(range.max-range.min)+'%')
@@ -72,6 +74,7 @@ function swapOptions(){
   const first=sample.a
   sample.a=sample.b
   sample.b=first
+  window.cloud?.changed()
   draw()
   $('.swapPair').focus({preventScroll:true})
 }
@@ -86,7 +89,7 @@ function draw() {
    <form id="pair">
    <div class="row spread controls">
     <div class="row">${icon('wallet',18)}<span class="label">Budget ceiling</span>
-    ${trial?`<b>$${sample.budget}</b>`:`<label class="line money">$<input type="number" aria-label="Budget ceiling" oninput="sample.budget=+this.value;budgetFlags()" min="0" max="1000" required value="${sample.budget}"></label>`}</div>
+    ${trial?`<b>$${sample.budget}</b>`:`<label class="line money">$<input type="number" aria-label="Budget ceiling" oninput="if(this.validity.valid){sample.budget=+this.value;budgetFlags();window.cloud?.changed()}" min="0" max="1000" required value="${sample.budget}"></label>`}</div>
     ${!trial?`<label class="button small attach">${icon('clip')}Attach evidence<input aria-label="Attach evidence" type="file" accept=".json" onchange="attach(this)"></label>`:
        `<small class="row">${icon('lock',14)}Locked ${date(trial.locked)}</small>`}
    </div>
@@ -106,6 +109,7 @@ function draw() {
     try{
       const locked=await api('trials',sample)
       delete drafts[scope]
+      window.cloud?.changed()
       if(id===request) await navigate('compare',locked)
     }
     finally { e.submitter.disabled=false }
@@ -121,6 +125,7 @@ async function attach(input){
   sample.note=`${p.workspace} · ${p.source} · v${p.revision} · ${p.effective}\n${p.passage}`.slice(0,1600)
   $('#note').hidden=false
   $('#note').textContent=sample.note
+  window.cloud?.changed()
 }
 async function respond(choice){
   const id=request
@@ -145,7 +150,7 @@ function reveal(){
         <strong>${v>0?'A +':v<0?'B −':''}${Math.abs(v).toFixed(2)}</strong></div>`
    }).join('')}</div>`:
    '<p>The budget ruled out at least one option. This trial cannot train the model.</p>'}
-   <div class="sep"><b>Decision diary</b><p>${esc(trial.annotation||'Keep a private note about one-off circumstances. Notes never train the model.')}</p>
+   <div class="sep"><b>Decision diary</b><p>${esc(trial.annotation||'Keep a note about one-off circumstances. Notes never train the model.')}</p>
    ${btn(trial.annotation?'Edit note':'Add note','writeNote()','small top','file')}</div>
    <div class="row sep">${valid && f.eligible?btn(trial.taught?'Withdraw lesson':'Teach this choice','teach()',trial.taught?'':'primary',trial.taught?'undo':'check')+btn('Replay impact','impact()','','swap')+btn('Explain near miss','explainNearMiss()','','eye'):''}
    ${valid?btn('Export decision','exportTrial()','','download'):''}
@@ -207,7 +212,7 @@ function historyView(){
 function writeNote(){
   const id=trial.id
   modal('Decision diary',`<label>What influenced this choice?<textarea name="text" rows="5" maxlength="600">${esc(trial.annotation)}</textarea></label>
-    <small>Optional. Excluded from training and exports. Clear the text to remove it.</small>`,'Save note',async form=>{
+    <small>${window.cloud?'Visible to your workspace. ':''}Excluded from training and decision exports. Clear the text to remove it.</small>`,'Save note',async form=>{
     const updated=await api('trials/'+id+'/annotation',{text:form.get('text')})
     if(trial?.id===id) await navigate('compare',updated)
   })
@@ -243,4 +248,24 @@ function modelView(){
     ${data.weights.map((w,i)=>`<div><div class="row spread"><b>${data.features[i+1]}</b><span>${w.toFixed(2)}</span></div><span class="meter"><i style="width:${Math.abs(w)/Math.max(...data.weights.map(Math.abs),.001)*100}%;background:${w<0?'#ca502f':'var(--accent)'}"></i></span></div>`).join('')}
     <small>Forecasts defer below a 0.20 absolute margin. Agreement uses issued predictions. Coverage uses feasible A/B answers. Excluded · ${data.ties} ties, ${data.skips} skips, and budget-limited pairs.</small></div>`
 }
-navigate(location.hash==='#planner'?'planner':'compare')
+const initialPage=location.hash==='#planner'?'planner':'compare'
+if(window.cloud){
+  window.cloud.register({
+    ...window.demoApi.workspace,
+    async refresh(){
+      // Keep the active tab and context local. A deleted trial cannot stay open.
+      const current=data?page:initialPage
+      const active=trial?.id
+      if(!active)return navigate(current)
+      const id=++request
+      const history=await api('history/'+context)
+      if(id!==request)return
+      const updated=history.trials.find(t=>t.id===active)
+      if($('#dialogForm')&&trial?.annotation!==updated?.annotation){
+        $('#dialogForm').closest('dialog').close()
+        notify('The shared decision changed. Check the latest journal entry.')
+      }
+      return updated?navigate(current,updated):navigate('history')
+    }
+  })
+}else navigate(initialPage)
