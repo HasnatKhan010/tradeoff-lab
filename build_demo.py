@@ -8,7 +8,7 @@ from simulator import families
 
 site = Path("_site")
 site.mkdir(exist_ok=True)
-for asset in ("app.js", "base.css", "common.js", "style.css", "preference.js", "logo.svg",
+for asset in ("work.js","work.css","app.js", "base.css", "common.js", "style.css", "preference.js", "logo.svg",
               "font.css", "OFL.txt", "forms.js"):
     shutil.copy(Path("web") / asset, site / asset)
 shutil.copy("demo.js", site)
