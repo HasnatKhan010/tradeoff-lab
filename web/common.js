@@ -2,6 +2,12 @@ const $ = selector => document.querySelector(selector)
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c])
 const icons = {
+  chart:'M4 20V10h3v10zM11 20V4h3v16zM18 20V7h3v13z',
+  cards:'M3 5h7v14H3zM14 5h7v14h-7z',
+  edit:'M4 16l12-12 4 4L8 20l-5 1z M13 7l4 4',
+  clip:'M9 13l7-7a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2 M6 16l10-10',
+  briefcase:'M3 7h18v13H3z M8 7V4h8v3M3 12h18M11 12v2h2v-2',
+  wallet:'M20 8V5L5 5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2M21 13h-6v3h6',
   plus:'M12 5v14M5 12h14',
   search:'M17 17l4 4 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
   book:'M4 4h6l2 2 2-2h6v15h-6l-2 2-2-2H4z M12 6v15',
@@ -29,7 +35,8 @@ function btn(label, action, style='', glyph='') {
   return `<button type="button" class="${style}" onclick="${action}">${glyph ? icon(glyph) : ''}${label}</button>`
 }
 function header(tabs, current, action) {
-  $('nav').innerHTML = tabs.map(([id, name]) => btn(name, `navigate('${id}')`, id === current ? 'active' : '')).join('')
+  $('nav').innerHTML = tabs.map(([id, name]) => btn(name, `navigate('${id}')`, id === current ? 'active' : '',{compare:'cards',history:'book',model:'chart'}[id])).join('')
+  $('nav .active').setAttribute('aria-current','page')
   $('#action').innerHTML = action
 }
 function options(rows, selected) {
@@ -48,6 +55,7 @@ function fail(error) {
 }
 window.addEventListener('unhandledrejection', e => fail(e.reason))
 async function api(url, data, method) {
+  if(window.demoApi) return window.demoApi(url,data,method)
   const config = {method:method || (data === undefined ? 'GET' : 'POST')}
   if (data instanceof FormData) config.body = data
   else if (data !== undefined) {
@@ -61,7 +69,9 @@ async function api(url, data, method) {
 }
 function modal(title, content, submit, run) {
   const d = $('dialog')
-  d.innerHTML = `<form id="dialogForm"><div class="row spread"><h2>${title}</h2>${btn('',"this.closest('dialog').close()", 'square ghost','x').replace('<button ', '<button aria-label="Close" ')}</div>
+  d.setAttribute('aria-labelledby','dialogTitle')
+  d.setAttribute('aria-labelledby','modal-title')
+  d.innerHTML = `<form id="dialogForm"><div class="row spread"><h2 id="dialogTitle">${title}</h2>${btn('',"this.closest('dialog').close()", 'square ghost','x').replace('<button ', '<button aria-label="Close" ')}</div>
     ${content}<p role="alert" id="issue"></p><button class="primary wide">${submit}</button></form>`
   $('#dialogForm').onsubmit = async e => {
     e.preventDefault()
